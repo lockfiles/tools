@@ -1,5 +1,11 @@
 # @lockfiles/parse
 
+## 0.1.2
+
+### Patch Changes
+
+- [#3](https://github.com/lockfiles/tools/pull/3) [`b38c36b`](https://github.com/lockfiles/tools/commit/b38c36b476c3524a01e3a0aa2a920940112d2780) Thanks [@philSixZero](https://github.com/philSixZero)! - Parse the project graph in multi-document pnpm lockfiles.
+
 ## 0.1.1
 
 ### Patch Changes
