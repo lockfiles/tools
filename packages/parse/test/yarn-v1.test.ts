@@ -84,6 +84,31 @@ describe('yarn v1 lockfile parser', () => {
     });
   });
 
+  it('should add npm aliases under the real package name', () => {
+    const lock = parseYarnLock(
+      [
+        '# yarn lockfile v1',
+        '',
+        'strip-ansi@^6.0.1:',
+        '  version "6.0.1"',
+        '',
+        '"sw@npm:string-width@4.2.3":',
+        '  version "4.2.3"',
+        '  resolved "https://registry.yarnpkg.com/string-width/-/string-width-4.2.3.tgz#269c711"',
+        '  dependencies:',
+        '    strip-ansi "^6.0.1"',
+        '',
+      ].join('\n'),
+    );
+
+    expect(lock.get('sw', '4.2.3')).toBeUndefined();
+    expect(lock.get('string-width', '4.2.3')).toMatchObject({
+      source: 'registry',
+      dependencies: new Set(['strip-ansi@6.0.1']),
+    });
+    expect(lock.resolve('sw', 'npm:string-width@4.2.3')?.name).toBe('string-width');
+  });
+
   it('should throw for fields outside of an entry', () => {
     expect(() => parseYarnLock('# yarn lockfile v1\n\n  version "1.0.0"\n')).toThrow(/yarn\.lock/);
   });

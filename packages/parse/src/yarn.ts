@@ -20,6 +20,15 @@ interface YarnEntry {
 const nameOfDescriptor = (descriptor: string): string =>
   descriptor.slice(0, descriptor.indexOf('@', 1));
 
+/** The package that a descriptor installs, e.g. `string-width` for the alias `sw@npm:string-width@4.2.3`. */
+function packageNameOf(descriptor: string): string {
+  const name = nameOfDescriptor(descriptor);
+  const range = descriptor.slice(name.length + 1);
+  if (!range.startsWith('npm:')) return name;
+  const target = range.slice('npm:'.length);
+  return target.indexOf('@', 1) > 0 ? nameOfDescriptor(target) : name;
+}
+
 function link(
   lockfile: Lockfile,
   entries: [string, YarnEntry][],
@@ -36,7 +45,7 @@ function link(
     const self = keyByDescriptor.get(descriptor);
     if (!self || !info.version) continue;
     const { dependencies, optionalDependencies } = resolveDependencies(info, resolve);
-    lockfile.add(nameOfDescriptor(descriptor), info.version, {
+    lockfile.add(self.slice(0, -(info.version.length + 1)), info.version, {
       dependencies,
       optionalDependencies,
       ranges: { ...info.dependencies, ...info.optionalDependencies },
@@ -113,7 +122,7 @@ function parseClassic(text: string): Lockfile {
   const entries = Object.entries(object);
   for (const [descriptor, info] of entries) {
     if (!info.version) continue;
-    const name = nameOfDescriptor(descriptor);
+    const name = packageNameOf(descriptor);
     keyByDescriptor.set(descriptor, keyOf(name, info.version));
     lockfile.add(name, info.version, {
       integrity: info.integrity,

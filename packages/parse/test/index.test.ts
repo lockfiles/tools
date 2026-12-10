@@ -129,6 +129,13 @@ describe('findLockfile', () => {
     expect(await findLockfile(root)).toBe(join(root, 'package-lock.json'));
   });
 
+  it('should prefer npm-shrinkwrap.json over package-lock.json like npm does', async () => {
+    await writeFile(join(root, 'package-lock.json'), '');
+    await writeFile(join(root, 'npm-shrinkwrap.json'), '');
+
+    expect(await findLockfile(root)).toBe(join(root, 'npm-shrinkwrap.json'));
+  });
+
   it('should return undefined when there is no lockfile', async () => {
     expect(await findLockfile(join(root, 'packages/app'), { searchParents: true })).toBeUndefined();
   });
@@ -210,6 +217,14 @@ describe('findAndParseLock', () => {
     await writeFile(join(root, 'package-lock.json'), 'not valid json');
 
     await expect(findAndParseLock(root)).rejects.toThrow(/JSON/);
+  });
+
+  it('should ignore a UTF-8 byte order mark', async () => {
+    const content = `\uFEFF${await readFile(join(npmDir, 'package-lock.json'), 'utf-8')}`;
+    await writeFile(join(root, 'package-lock.json'), content);
+
+    expect((await findAndParseLock(root))?.get('react', '18.3.1')).toBeDefined();
+    expect((await parseLockfile(content)).kind).toBe('npm');
   });
 
   describe('sync', () => {

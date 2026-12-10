@@ -81,4 +81,30 @@ describe('yarn berry lockfile parser', () => {
     expect(lock.get('typescript', '5.6.3')!.dev).toBeUndefined();
     expect(lock.get('react-dom', '18.3.1')!.peerDependencies.size).toBe(0);
   });
+
+  it('should add npm aliases under the real package name', () => {
+    const lock = parseYarnLock(`__metadata:
+  version: 8
+
+"probe@workspace:.":
+  version: 0.0.0-use.local
+  resolution: "probe@workspace:."
+  dependencies:
+    sw: "npm:string-width@4.2.3"
+
+"strip-ansi@npm:^6.0.1":
+  version: 6.0.1
+  resolution: "strip-ansi@npm:6.0.1"
+
+"sw@npm:string-width@4.2.3":
+  version: 4.2.3
+  resolution: "string-width@npm:4.2.3"
+  dependencies:
+    strip-ansi: "npm:^6.0.1"
+`);
+
+    expect([...lock.entries.keys()]).toEqual(['strip-ansi@6.0.1', 'string-width@4.2.3']);
+    expect(lock.get('string-width', '4.2.3')!.dependencies).toEqual(new Set(['strip-ansi@6.0.1']));
+    expect(lock.importers.get('')!.dependencies).toEqual(new Set(['string-width@4.2.3']));
+  });
 });

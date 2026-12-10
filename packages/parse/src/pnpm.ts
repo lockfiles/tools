@@ -5,6 +5,7 @@ import { asList, inferScopes, sourceOfUrl } from './util.js';
 type Deps = Record<string, string>;
 
 interface PnpmEntry {
+  name?: string;
   version?: string;
   resolution?: {
     integrity?: string;
@@ -57,11 +58,18 @@ function parseKey(rawKey: string): { name: string; spec: string } | undefined {
   };
 }
 
+/** Lockfile v6 keys of packages that are not from a registry, e.g. `github.com/user/repo/commit`, are no `name@spec` pairs. These packages have a `name` field. */
+function idOf(rawKey: string, info: PnpmEntry): { name: string; spec: string } | undefined {
+  const id = parseKey(rawKey);
+  if (!info.name || id?.name === info.name) return id;
+  return { name: info.name, spec: rawKey.replace(/\(.*$/, '') };
+}
+
 function sourceOf(spec: string, resolution: PnpmEntry['resolution']): Source {
   if (NUMERIC.test(spec)) return 'registry';
   if (resolution?.type === 'git' || resolution?.repo) return 'git';
   if (resolution?.type === 'directory' || resolution?.directory) return 'file';
-  return sourceOfUrl(spec);
+  return sourceOfUrl(resolution?.tarball ?? spec);
 }
 
 export function parsePnpmLock(text: string): Lockfile {
@@ -83,8 +91,13 @@ export function parsePnpmLock(text: string): Lockfile {
   const keyBySpec = new Map<string, string>();
   const metas = new Map<string, PnpmEntry>();
   for (const [rawKey, info] of Object.entries(doc.packages ?? {})) {
-    const id = parseKey(rawKey);
-    const version = id && (NUMERIC.test(id.spec) ? id.spec : info.version);
+    const id = idOf(rawKey, info);
+    // pnpm doesn't record the version of local directories, so their `file:` spec stands in for it.
+    const version =
+      id &&
+      (NUMERIC.test(id.spec)
+        ? id.spec
+        : (info.version ?? (info.resolution?.type === 'directory' ? id.spec : undefined)));
     if (!id || !version) continue;
     keyBySpec.set(`${id.name}@${id.spec}`, keyOf(id.name, String(version)));
     metas.set(`${id.name}@${id.spec}`, info);
@@ -94,16 +107,19 @@ export function parsePnpmLock(text: string): Lockfile {
     const value = String(rawValue).replace(/\(.*$/, '');
     if (value.startsWith('link:')) return undefined;
     if (NUMERIC.test(value)) return keyOf(depName, value.split('_')[0]!);
+    // Checked first, because URLs and paths such as `file:vendor/@scope/pkg` contain an `@` as well.
+    const direct = keyBySpec.get(`${depName}@${value}`);
+    if (direct) return direct;
     // Aliases are written as `/name@version` (v6) or `name@version` (v9).
     const alias = value.startsWith('/') || value.indexOf('@', 1) > 0 ? parseKey(value) : undefined;
     if (alias && NUMERIC.test(alias.spec)) return keyOf(alias.name, alias.spec);
-    return keyBySpec.get(alias ? `${alias.name}@${alias.spec}` : `${depName}@${value}`);
+    return alias && keyBySpec.get(`${alias.name}@${alias.spec}`);
   };
 
   const lockfile = new Lockfile('pnpm');
   if (doc.lockfileVersion !== undefined) lockfile.lockfileVersion = String(doc.lockfileVersion);
   for (const [rawKey, info] of Object.entries(doc.snapshots ?? doc.packages ?? {})) {
-    const id = parseKey(rawKey);
+    const id = idOf(rawKey, info);
     if (!id) continue;
     const meta = metas.get(`${id.name}@${id.spec}`);
     const key = keyBySpec.get(`${id.name}@${id.spec}`);
