@@ -81,6 +81,77 @@ describe('pnpm lockfile parser', () => {
     });
   }
 
+  it('parses the project graph instead of the pnpm boot document', () => {
+    const lock = parsePnpmLock(`---
+lockfileVersion: '9.0'
+importers:
+  .:
+    configDependencies:
+      boot-only:
+        specifier: 1.0.0
+        version: 1.0.0
+packages:
+  boot-only@1.0.0:
+    resolution: {integrity: sha512-boot}
+  used@1.0.0:
+    resolution: {integrity: sha512-boot-used}
+snapshots:
+  boot-only@1.0.0: {}
+  used@1.0.0: {}
+---
+lockfileVersion: '9.0'
+importers:
+  .:
+    dependencies:
+      used: {specifier: ^1.0.0, version: 1.0.0}
+packages:
+  used@1.0.0:
+    resolution: {integrity: sha512-project, tarball: https://example.com/used.tgz}
+  transitive@1.0.0:
+    resolution: {integrity: sha512-transitive}
+snapshots:
+  used@1.0.0:
+    dependencies:
+      transitive: 1.0.0
+  transitive@1.0.0: {}
+`);
+
+    expect(lock.get('boot-only', '1.0.0')).toBeUndefined();
+    expect(lock.get('used', '1.0.0')).toMatchObject({
+      integrity: 'sha512-project',
+      resolved: 'https://example.com/used.tgz',
+      dependencies: new Set(['transitive@1.0.0']),
+    });
+    expect(lock.importers.get('')?.dependencies).toEqual(new Set(['used@1.0.0']));
+  });
+
+  it('accepts an empty project graph after a boot document', () => {
+    const lock = parsePnpmLock(`---
+lockfileVersion: '9.0'
+importers:
+  .:
+    packageManagerDependencies:
+      pnpm: {specifier: 12.0.0, version: 12.0.0}
+---
+lockfileVersion: '9.0'
+importers:
+  .: {}
+`);
+
+    expect(lock.entries.size).toBe(0);
+    expect(lock.importers.has('')).toBe(true);
+  });
+
+  it('rejects invalid YAML in the boot document', () => {
+    expect(() =>
+      parsePnpmLock("---\nlockfileVersion: '9.0'\ninvalid: [unclosed\n---\nlockfileVersion: '9.0'"),
+    ).toThrow();
+  });
+
+  it('rejects a missing project document', () => {
+    expect(() => parsePnpmLock("---\nlockfileVersion: '9.0'\n---\n")).toThrow(/lockfileVersion/);
+  });
+
   it('should throw error for invalid YAML', () => {
     expect(() => parsePnpmLock('not valid yaml: [unclosed')).toThrow();
   });
