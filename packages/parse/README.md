@@ -206,7 +206,7 @@ Not all fields are stored by every package manager, so that missing fields in a 
 ### Notes
 
 - **npm:** `source` is derived from the `resolved` URL (a `/-/` path segment means registry, and so does the `/<name>/<version>/<hash>` layout of GitHub Packages). Workspace packages are also regular entries with `source: "workspace"`. `package-lock.json` with `lockfileVersion` 1 is not supported.
-- **pnpm:** `dev` is read from lockfile v6 and inferred from the importers for v9. `ranges` only contains peer ranges. `resolved` is only set for packages that are not on the default registry (git, tarball and directory packages). `hasInstallScript` is only available for lockfile v6. `lockfileVersion` below 6 is not supported.
+- **pnpm:** `dev` is read from lockfile v6 and inferred from the importers for v9. `ranges` only contains peer ranges. `resolved` is set when the lockfile records a tarball URL, git repository or directory. `hasInstallScript` is only available for lockfile v6. `lockfileVersion` below 6 is not supported. For multi-document lockfiles, only the last (project) document is parsed; config and package-manager dependencies from the boot document are not included. See [Reading `pnpm-lock.yaml`](https://pnpm.io/lockfile).
 - **yarn classic:** the lockfile has no information about the project itself, so there are no importers and no `dev`/`optional` flags.
 - **yarn berry:** dev dependencies are merged into the importer's `dependencies`. Peer dependencies are only stored as ranges and are not resolved. `resolved` is only set for non-registry packages.
 - **bun:** versions of non-registry packages (git, tarball) are not recorded, so only registry packages appear. `dev` and `optional` are inferred from the importers.

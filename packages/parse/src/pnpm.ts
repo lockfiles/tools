@@ -1,4 +1,4 @@
-import { parse } from 'yaml';
+import { parseAllDocuments } from 'yaml';
 import { Lockfile, keyOf, type Source } from './lockfile.js';
 import { asList, inferScopes, sourceOfUrl } from './util.js';
 
@@ -65,7 +65,11 @@ function sourceOf(spec: string, resolution: PnpmEntry['resolution']): Source {
 }
 
 export function parsePnpmLock(text: string): Lockfile {
-  const doc = parse(text) as PnpmLock;
+  const documents = parseAllDocuments(text);
+  for (const document of documents) {
+    if (document.errors.length) throw document.errors[0];
+  }
+  const doc = documents.at(-1)?.toJS() as PnpmLock | undefined;
   if (!doc || typeof doc !== 'object' || doc.lockfileVersion === undefined) {
     throw new Error('Not a pnpm-lock.yaml: lockfileVersion is missing');
   }
