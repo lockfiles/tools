@@ -1,5 +1,7 @@
 # @lockfiles/enrich
 
+[![Npm package version](https://badgen.net/npm/v/@lockfiles/enrich)](https://npmjs.com/package/@lockfiles/enrich)
+
 All package managers except `npm` leave out quite relevant package information (see [`@lockfiles/parse`](../parse/README.md#package-manager-differences-and-limitations)). This is where `@lockfiles/enrich` comes in: it tries best it can **to fill the gap** by collecting the missing pieces from either local files or the `npm` registry.
 
 ## Quick Guide

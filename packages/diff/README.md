@@ -1,5 +1,7 @@
 # @lockfiles/diff
 
+[![Npm package version](https://badgen.net/npm/v/@lockfiles/diff)](https://npmjs.com/package/@lockfiles/diff)
+
 Compare two lockfiles and see what was **added, removed or updated**. The lockfiles can come from different package managers (npm, pnpm, yarn and bun), because the packages are read with [`@lockfiles/parse`](../parse).
 
 ## Quick Guide

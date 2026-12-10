@@ -1,14 +1,17 @@
 # `@lockfiles/tools`
 
+[![Minimum node.js version](https://badgen.net/npm/node/@lockfiles/parse)](https://npmjs.com/package/@lockfiles/parse)
+[![MIT license](https://img.shields.io/badge/License-MIT-blue.svg)](https://lbesson.mit-license.org/)
+
 > A set of small and efficient typescript tools for working with **lockfiles of any javascript package manager**.
 
 ## Packages
 
-| Package                                | Description                                                                             |
-| -------------------------------------- | --------------------------------------------------------------------------------------- |
-| [`@lockfiles/parse`](packages/parse)   | Parses a lockfile and gives you the same data, no matter which package manager wrote it |
-| [`@lockfiles/diff`](packages/diff)     | Diff lockfiles of any package manager                                                   |
-| [`@lockfiles/enrich`](packages/enrich) | Fills in what a lockfile doesn't store, like dev and optional flags and licenses        |
+| Package                                | npm                                                                                                               | Description                                                  |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| [`@lockfiles/parse`](packages/parse)   | [![Npm package version](https://badgen.net/npm/v/@lockfiles/parse)](https://npmjs.com/package/@lockfiles/parse)   | Parse any lockfile, no matter which package manager wrote it |
+| [`@lockfiles/diff`](packages/diff)     | [![Npm package version](https://badgen.net/npm/v/@lockfiles/diff)](https://npmjs.com/package/@lockfiles/diff)     | Diff lockfiles of different package manager                  |
+| [`@lockfiles/enrich`](packages/enrich) | [![Npm package version](https://badgen.net/npm/v/@lockfiles/enrich)](https://npmjs.com/package/@lockfiles/enrich) | Fills in what a lockfile doesn't store                       |
 
 ## Development
 

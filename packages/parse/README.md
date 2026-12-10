@@ -1,5 +1,7 @@
 # @lockfiles/parse
 
+[![Npm package version](https://badgen.net/npm/v/@lockfiles/parse)](https://npmjs.com/package/@lockfiles/parse)
+
 A small, single dependency library written in typescript for parsing **lockfiles of any js package manager**. Put in a path and get the parsed lockfile data. No matter which package manager you use, it just works.
 
 ## Quick Guide
