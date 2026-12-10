@@ -24,8 +24,8 @@ export type {
 type Parser = (text: string) => Lockfile;
 
 const PARSER_BY_FILENAME: Record<string, Parser> = {
-  'package-lock.json': parseNpmLock,
   'npm-shrinkwrap.json': parseNpmLock,
+  'package-lock.json': parseNpmLock,
   'pnpm-lock.yaml': parsePnpmLock,
   'yarn.lock': parseYarnLock,
   'bun.lock': parseBunLock,
@@ -52,6 +52,8 @@ const isContent = (input: string): boolean =>
   input.includes('\n') || input.trimStart().startsWith('{');
 
 function parseText(text: string, file?: string): Lockfile {
+  // Editors on Windows may save a byte order mark, which JSON.parse rejects.
+  if (text.startsWith('\uFEFF')) text = text.slice(1);
   const parse = (file && PARSER_BY_FILENAME[path.basename(file)]) || detectParser(text);
   return parse(text);
 }

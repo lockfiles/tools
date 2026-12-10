@@ -11,7 +11,6 @@ interface NpmPackageEntry {
   link?: boolean;
   dev?: boolean;
   optional?: boolean;
-  devOptional?: boolean;
   peer?: boolean;
   license?: unknown;
   bin?: unknown;
@@ -89,8 +88,9 @@ export function parseNpmLock(text: string): Lockfile {
       integrity: info.integrity,
       resolved: info.resolved,
       source: sourceOf(pkgPath, info, name),
-      dev: info.dev === true || info.devOptional === true,
-      optional: info.optional === true || info.devOptional === true,
+      // `devOptional` packages are needed by both dev and (non-dev) optional dependencies, so they are neither only dev nor only optional.
+      dev: info.dev === true,
+      optional: info.optional === true,
       peer: info.peer === true,
       license: asLicense(info.license),
       bin: asBin(info.bin, name),

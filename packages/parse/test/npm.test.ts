@@ -78,6 +78,30 @@ describe('npm lockfile parser', () => {
     });
   });
 
+  it('should not mark devOptional packages as dev or optional', () => {
+    const lock = parseNpmLock(
+      JSON.stringify({
+        lockfileVersion: 3,
+        packages: {
+          '': {
+            dependencies: { esbuild: '0.25.0' },
+            devDependencies: { '@esbuild/darwin-arm64': '0.25.0' },
+          },
+          'node_modules/@esbuild/darwin-arm64': { version: '0.25.0', devOptional: true },
+          'node_modules/esbuild': {
+            version: '0.25.0',
+            optionalDependencies: { '@esbuild/darwin-arm64': '0.25.0' },
+          },
+        },
+      }),
+    );
+    const entry = lock.get('@esbuild/darwin-arm64', '0.25.0')!;
+
+    expect(entry).toMatchObject({ dev: false, optional: false });
+    expect(lock.getAll({ dev: false })).toContain(entry);
+    expect(lock.getAll({ optional: false })).toContain(entry);
+  });
+
   it('should extract optional dependencies of a package', async () => {
     const esbuild = (await load()).get('esbuild', '0.24.0')!;
 
