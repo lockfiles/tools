@@ -1,5 +1,12 @@
 # @lockfiles/enrich
 
+## 0.1.2
+
+### Patch Changes
+
+- Updated dependencies [[`11a03c3`](https://github.com/lockfiles/tools/commit/11a03c3dbab4fff2ca0c564b0bfc38bf154eb390), [`11a03c3`](https://github.com/lockfiles/tools/commit/11a03c3dbab4fff2ca0c564b0bfc38bf154eb390)]:
+  - @lockfiles/parse@0.2.0
+
 ## 0.1.1
 
 ### Patch Changes

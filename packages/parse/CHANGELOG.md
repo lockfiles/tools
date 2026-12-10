@@ -1,5 +1,25 @@
 # @lockfiles/parse
 
+## 0.2.0
+
+### Minor Changes
+
+- [#8](https://github.com/lockfiles/tools/pull/8) [`11a03c3`](https://github.com/lockfiles/tools/commit/11a03c3dbab4fff2ca0c564b0bfc38bf154eb390) Thanks [@philSixZero](https://github.com/philSixZero)! - Change which entries some lockfiles return and which lockfile is found first:
+  
+  - pnpm: local directory packages (`file:` dependencies) are entries now, with `source: 'file'` and the `file:` path as `version`, e.g. `util@file:vendor/util`.
+  - yarn classic: npm aliases are entries under the real package name, like for the other package managers, e.g. `string-width@4.2.3` instead of `sw@4.2.3`.
+  - `findLockfile` prefers `npm-shrinkwrap.json` over `package-lock.json`, because npm ignores `package-lock.json` if both exist.
+
+### Patch Changes
+
+- [#8](https://github.com/lockfiles/tools/pull/8) [`11a03c3`](https://github.com/lockfiles/tools/commit/11a03c3dbab4fff2ca0c564b0bfc38bf154eb390) Thanks [@philSixZero](https://github.com/philSixZero)! - Fix dependencies and flags that were lost or wrong:
+  
+  - pnpm: resolve dependencies whose spec contains an `@`, like scoped tarball URLs. They were missing from the importers and marked as `dev`.
+  - pnpm: read the name of non-registry packages in lockfile v6. Tarball packages got a wrong name and git packages were missing.
+  - yarn berry: add npm aliases like `"sw": "npm:string-width@4.2.3"` only under the real package name. They created a second entry under the alias name, and the real entry had no dependencies.
+  - npm: don't mark `devOptional` packages as `dev` and `optional`. `getAll({ dev: false })` and `getAll({ optional: false })` keep them now, like `npm install --omit=dev` and `--omit=optional` do.
+  - Ignore a UTF-8 byte order mark at the start of a lockfile.
+
 ## 0.1.2
 
 ### Patch Changes
