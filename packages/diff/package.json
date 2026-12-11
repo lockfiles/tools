@@ -20,6 +20,9 @@
     "url": "git+https://github.com/lockfiles/tools.git",
     "directory": "packages/diff"
   },
+  "bin": {
+    "lofi-diff": "./dist/cli.js"
+  },
   "files": [
     "dist"
   ],
