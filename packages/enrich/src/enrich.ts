@@ -61,9 +61,12 @@ export async function enrich(
     project = true,
     nodeModules = true,
     registry = false,
+    fields,
+    scope,
   } = options;
   const tracker = new Tracker();
-  const wanted = wantedFields(lockfile);
+  const only: ReadonlySet<EnrichedField> | undefined = fields && new Set(fields);
+  const wanted = new Set([...wantedFields(lockfile)].filter((field) => !only || only.has(field)));
   const wantedMetadata = new Set(METADATA.filter((field) => wanted.has(field)));
   const needsMetadata = (entry: LockEntry): boolean =>
     [...wantedMetadata].some((field) => isMissing(entry, field));
@@ -75,9 +78,13 @@ export async function enrich(
 
   if (project && lockfile.kind === 'yarn') await applyProject(lockfile, projectDir, tracker);
 
+  const inScope = scope && new Set(lockfile.getAll(scope));
+  const isCandidate = (entry: LockEntry): boolean =>
+    isOnRegistry(entry) && (!inScope || inScope.has(entry));
+
   const hasMetadata = new Set<LockEntry>();
   if (nodeModules && wantedMetadata.size > 0) {
-    const candidates = lockfile.filter((entry) => isOnRegistry(entry) && needsMetadata(entry));
+    const candidates = lockfile.filter((entry) => isCandidate(entry) && needsMetadata(entry));
     const installed = await readInstalled(projectDir, candidates, 16);
     for (const [entry, { manifest, hasBindingGyp }] of installed) {
       applyManifest(tracker, entry, manifest, wantedMetadata, 'node_modules', { hasBindingGyp });
@@ -89,7 +96,7 @@ export async function enrich(
     const registryOptions = resolveRegistryOptions(registry);
     const targets = lockfile.filter(
       (entry) =>
-        isOnRegistry(entry) &&
+        isCandidate(entry) &&
         (needsRegistryOnly(entry) || (!hasMetadata.has(entry) && needsMetadata(entry))),
     );
     await pool(targets, registryOptions.concurrency, async (entry) => {

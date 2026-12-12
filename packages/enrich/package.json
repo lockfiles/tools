@@ -1,14 +1,20 @@
 {
   "name": "@lockfiles/enrich",
   "version": "0.1.2",
-  "description": "Enrich lockfiles with additional information to meet npm's standard.",
+  "description": "License report for npm, pnpm, yarn and bun lockfiles. Fills in the licenses, dev flags and other details that lockfiles leave out. CLI and API.",
   "keywords": [
     "bun.lock",
+    "cli",
+    "compliance",
     "enrich",
     "license",
+    "license-check",
+    "license-report",
+    "licenses",
     "lockfile",
     "package-lock",
     "pnpm-lock",
+    "spdx",
     "yarn.lock"
   ],
   "homepage": "https://github.com/lockfiles/tools/tree/main/packages/enrich#readme",
@@ -20,6 +26,9 @@
     "type": "git",
     "url": "git+https://github.com/lockfiles/tools.git",
     "directory": "packages/enrich"
+  },
+  "bin": {
+    "lofi-enrich": "./dist/cli.js"
   },
   "files": [
     "dist"

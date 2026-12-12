@@ -1,11 +1,22 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { type LockEntry, parseLockfile } from '@lockfiles/parse';
+import { type LockEntry, Lockfile, parseLockfile } from '@lockfiles/parse';
 
 export const fixturesDir = join(import.meta.dirname, 'fixtures');
 export const loadFixture = (file: string) => parseLockfile(join(fixturesDir, file));
 export const names = (entries: Iterable<LockEntry>) => [...entries].map((e) => e.name).sort();
+
+export function lockfileOf(entries: Record<string, Parameters<Lockfile['add']>[2]>): Lockfile {
+  const lockfile = new Lockfile('npm');
+  for (const [key, extra] of Object.entries(entries)) {
+    const at = key.lastIndexOf('@');
+    lockfile.add(key.slice(0, at), key.slice(at + 1), extra);
+  }
+  return lockfile;
+}
 
 export const PRODUCTION = ['js-tokens', 'loose-envify', 'react', 'react-dom', 'scheduler'];
 
@@ -22,6 +33,19 @@ export async function createProject(
     );
   }
   return { dir, remove: () => rm(dir, { recursive: true, force: true }) };
+}
+
+async function manifestResponse(url: string): Promise<Response> {
+  const [name, version] = new URL(url).pathname
+    .slice(1)
+    .split('/')
+    .map((part) => decodeURIComponent(part));
+  const file = join(fixturesDir, 'registry', `${name}@${version}`.replace('/', '+') + '.json');
+  try {
+    return new Response(await readFile(file, 'utf8'), { status: 200 });
+  } catch {
+    return new Response('{}', { status: 404, statusText: 'Not Found' });
+  }
 }
 
 /**
@@ -41,20 +65,30 @@ export function mockRegistry(options: { delay?: number } = {}) {
     maxRunning = Math.max(maxRunning, running);
     try {
       if (options.delay) await new Promise((resolve) => setTimeout(resolve, options.delay));
-      const [name, version] = new URL(url).pathname
-        .slice(1)
-        .split('/')
-        .map((part) => decodeURIComponent(part));
-      const file = join(fixturesDir, 'registry', `${name}@${version}`.replace('/', '+') + '.json');
-      try {
-        return new Response(await readFile(file, 'utf8'), { status: 200 });
-      } catch {
-        return new Response('{}', { status: 404, statusText: 'Not Found' });
-      }
+      return await manifestResponse(url);
     } finally {
       running--;
     }
   };
 
   return { fetch: mock as typeof fetch, requests, maxRunning: () => maxRunning };
+}
+
+export async function serveRegistry() {
+  const requests: string[] = [];
+  const server = createServer((request, response) => {
+    const path = request.url ?? '/';
+    requests.push(path);
+    manifestResponse(`http://localhost${path}`).then(async (reply) => {
+      response.writeHead(reply.status);
+      response.end(await reply.text());
+    });
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address() as AddressInfo;
+  return {
+    url: `http://127.0.0.1:${port}`,
+    requests,
+    close: () => new Promise<void>((resolve) => server.close(() => resolve())),
+  };
 }

@@ -1,3 +1,5 @@
+import type { GetAllOptions } from '@lockfiles/parse';
+
 export type EnrichSource = 'project' | 'node_modules' | 'registry';
 
 export type EnrichedField =
@@ -36,6 +38,8 @@ export interface EnrichOptions {
   nodeModules?: boolean;
   /** Whether to query the registry for missing information. */
   registry?: boolean | RegistryOptions;
+  fields?: readonly Exclude<EnrichedField, 'dev' | 'optional'>[];
+  scope?: GetAllOptions;
 }
 
 export interface EnrichReport {
@@ -47,4 +51,32 @@ export interface EnrichReport {
   unresolved: string[];
   /** Packages that the registry could not give data for. */
   failed: { key: string; error: string }[];
+}
+
+export interface LicenseOptions extends GetAllOptions {
+  allow?: readonly string[];
+  deny?: readonly string[];
+}
+
+export interface LicensedPackage {
+  name: string;
+  version: string;
+  license: string | null;
+}
+
+export interface LicenseCount {
+  license: string | null;
+  count: number;
+}
+
+export interface LicenseReport {
+  licenses: LicenseCount[];
+  packages: LicensedPackage[];
+  violations: LicensedPackage[];
+  ok: boolean;
+}
+
+export interface LicenseFormatOptions {
+  format?: 'text' | 'markdown';
+  list?: boolean;
 }
