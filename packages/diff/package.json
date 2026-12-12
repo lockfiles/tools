@@ -1,6 +1,6 @@
 {
   "name": "@lockfiles/diff",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "Diff lockfiles of any package manager.",
   "keywords": [
     "bun.lock",

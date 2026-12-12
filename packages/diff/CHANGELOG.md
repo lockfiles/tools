@@ -1,5 +1,11 @@
 # @lockfiles/diff
 
+## 0.2.0
+
+### Minor Changes
+
+- [`71f3224`](https://github.com/lockfiles/tools/commit/71f32245834a07151ec3aae72923258845841f44) Thanks [@philSixZero](https://github.com/philSixZero)! - Add the `lofi-diff` CLI for comparing two lockfiles or a Git revision against the working tree with `--from`. Support text, JSON and Markdown reports, CI exit codes, terminal colours and actionable errors while preserving the library API.
+
 ## 0.1.2
 
 ### Patch Changes
