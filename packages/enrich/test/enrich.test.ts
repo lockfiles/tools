@@ -92,6 +92,58 @@ describe('enrich with all steps', () => {
     });
   });
 
+  it('should only look for the requested fields', async () => {
+    const created = await createProject({
+      'node_modules/react/package.json': {
+        name: 'react',
+        version: '18.3.1',
+        license: 'MIT',
+        engines: { node: '>=0.10.0' },
+      },
+    });
+    removers.push(created.remove);
+    const registry = mockRegistry();
+    const lockfile = new Lockfile('bun');
+    lockfile.add('react', '18.3.1', { source: 'registry' });
+    lockfile.add('loose-envify', '1.4.0', { source: 'registry', license: 'MIT' });
+    lockfile.add('js-tokens', '4.0.0', { source: 'registry' });
+
+    const report = await enrich(lockfile, {
+      projectDir: created.dir,
+      project: false,
+      registry: { fetch: registry.fetch },
+      fields: ['license'],
+    });
+
+    expect(registry.requests).toHaveLength(1);
+    expect(registry.requests[0]).toContain('/js-tokens/4.0.0');
+    expect(report.filled).toEqual({ license: 2 });
+    expect(lockfile.get('react', '18.3.1')).toMatchObject({ license: 'MIT' });
+    expect(lockfile.get('react', '18.3.1')!.engines).toBeUndefined();
+    expect(lockfile.get('js-tokens', '4.0.0')).toMatchObject({ license: 'MIT' });
+    expect(lockfile.get('js-tokens', '4.0.0')!.resolved).toBeUndefined();
+  });
+
+  it('should only look at the packages in scope', async () => {
+    const registry = mockRegistry();
+    const lockfile = new Lockfile('bun');
+    lockfile.add('react', '18.3.1', { source: 'registry', dev: true });
+    lockfile.add('js-tokens', '4.0.0', { source: 'registry' });
+
+    await enrich(lockfile, {
+      project: false,
+      nodeModules: false,
+      registry: { fetch: registry.fetch },
+      fields: ['license'],
+      scope: { dev: false },
+    });
+
+    expect(registry.requests).toHaveLength(1);
+    expect(registry.requests[0]).toContain('/js-tokens/4.0.0');
+    expect(lockfile.get('react', '18.3.1')!.license).toBeUndefined();
+    expect(lockfile.get('js-tokens', '4.0.0')!.license).toBe('MIT');
+  });
+
   it('should return an empty report when there is nothing to do', async () => {
     const lockfile = await loadFixture('npm/package-lock.json');
 
