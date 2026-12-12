@@ -2,7 +2,7 @@
 
 [![Npm package version](https://badgen.net/npm/v/@lockfiles/parse)](https://npmjs.com/package/@lockfiles/parse)
 
-A small, single dependency library written in typescript for parsing **lockfiles of any js package manager**. Put in a path and get the parsed lockfile data. No matter which package manager you use, it just works.
+A small, single dependency library written in typescript for parsing **lockfiles of any js package manager**. Put in a path and get the parsed lockfile data. No matter which package manager you use, it just works. It also comes with a [CLI](#cli) to find out why a package is installed.
 
 ## Quick Guide
 
@@ -24,6 +24,13 @@ const entry = lockfile.get('react', '19.0.0');
 console.log(entry?.integrity, entry?.dependencies);
 ```
 
+### CLI
+
+```sh
+npx @lockfiles/parse why react
+npx @lockfiles/parse duplicates
+```
+
 ## Supported Lock Files
 
 | Package Manager | Lock File                                   | Version                                     |
@@ -33,6 +40,101 @@ console.log(entry?.integrity, entry?.dependencies);
 | yarn classic    | `yarn.lock`                                 | v1                                          |
 | yarn berry      | `yarn.lock`                                 | any (tested with `__metadata` version 10)   |
 | bun             | `bun.lock`                                  | any (tested with `lockfileVersion` 1 and 2) |
+
+## CLI
+
+Run without installing globally:
+
+```sh
+npx @lockfiles/parse
+npx @lockfiles/parse why react
+npx @lockfiles/parse duplicates
+```
+
+The path is a lockfile or a folder, and defaults to the current folder. Folders are searched upwards for a lockfile, up to the repository root. If a folder has more than one lockfile, the command fails and asks for the path of one of them.
+
+### Show a lockfile
+
+```sh
+lofi-parse
+lofi-parse pnpm-lock.yaml
+```
+
+```text
+package-lock.json (npm, lockfile version 3)
+32 packages, 0 with more than one version
+```
+
+### Why is a package installed?
+
+```sh
+lofi-parse why js-tokens
+lofi-parse why @types/node@22.10.2 pnpm-lock.yaml
+```
+
+```text
+js-tokens@4.0.0
+  react@18.3.1 > loose-envify@1.4.0 > js-tokens@4.0.0
+  react-dom@18.3.1 > loose-envify@1.4.0 > js-tokens@4.0.0
+  react-dom@18.3.1 > react@18.3.1 > loose-envify@1.4.0 > js-tokens@4.0.0
+  react-dom@18.3.1 > scheduler@0.23.2 > loose-envify@1.4.0 > js-tokens@4.0.0
+```
+
+Every line is a chain. It starts with a dependency of your project or one of its workspaces, and every package in it depends on the next one. The shortest chains come first. A chain of one package means that your project depends on it directly.
+
+The package is a name like `react`, or a name with an exact version like `react@18.3.1`. Without a version, every installed version is explained. If the package is not in the lockfile, the command prints the installed versions of it and exits with `1`.
+
+It shows ten chains for each version. Use `--limit` to see more:
+
+```sh
+lofi-parse why js-tokens --limit 50
+```
+
+Yarn classic lockfiles do not say which packages your project depends on. The chains start at the packages that no other package depends on instead, and a note on stderr says so.
+
+### Find duplicates
+
+```sh
+lofi-parse duplicates
+```
+
+```text
+1 package has more than one version
+
+js-tokens  3.0.2, 4.0.0
+```
+
+### Options
+
+| Option                | Description                                                          |
+| --------------------- | -------------------------------------------------------------------- |
+| `--limit <n>`         | Show at most `n` chains for each version; only for `why`, default 10 |
+| `--format text\|json` | Output format; defaults to `text`                                    |
+| `-h, --help`          | Show help and examples                                               |
+| `-V, --version`       | Print the package version                                            |
+
+Results go to stdout and errors go to stderr, without stack traces for routine failures. Use `--` before paths starting with `-`.
+
+With `--format json`, every command prints data for scripts:
+
+| Command      | JSON                                                                                                                                                |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| (none)       | The whole lockfile in one format for all package managers, like [`lockfile.toJSON()`](#lockfile): `kind`, `lockfileVersion`, `entries`, `importers` |
+| `why`        | A list of `{ name, version, chains, truncated }`. The chains are lists of `name@version`. It is `[]` if the package is not found                    |
+| `duplicates` | A list of `{ name, versions }`                                                                                                                      |
+
+```sh
+lofi-parse --format json | jq '.entries | length'
+lofi-parse why react --format json | jq '.[].chains | length'
+```
+
+### Exit codes
+
+| Code | Meaning                                                                   |
+| ---- | ------------------------------------------------------------------------- |
+| `0`  | Success, or help/version output                                           |
+| `1`  | `why` could not find the package                                          |
+| `2`  | Invalid arguments, or a lockfile that is missing, unreadable or malformed |
 
 ## API
 
