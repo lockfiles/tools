@@ -13,6 +13,22 @@
 
 Compare two lockfile revisions and see what was **added, removed or updated**. The lockfiles can even come from different package managers (see [supported package managers](../parse/README.md#supported-lock-files)).
 
+## Moving to another package manager?
+
+pnpm and bun can create their lockfile from the one you have. Compare both lockfiles to see what the move changed:
+
+```sh
+pnpm import
+npx @lockfiles/diff package-lock.json pnpm-lock.yaml
+```
+
+```sh
+bun install
+npx @lockfiles/diff package-lock.json bun.lock
+```
+
+`No changes.` means that both lockfiles install the same packages in the same versions.
+
 ## Quick Guide
 
 ### Installation
@@ -106,6 +122,25 @@ console.log(formatDiff(diff));
 // - lodash@4.17.20
 // ~ react 18.2.0 -> 18.3.1 (minor upgrade)
 // ~ typescript 5.5.4 -> 5.6.3 (minor upgrade)
+```
+
+## GitHub Action
+
+[`lockfiles/diff-action`](https://github.com/lockfiles/diff-action) comments the dependency changes on every pull request that touches a lockfile:
+
+```yaml
+on: pull_request
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  lockfile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: lockfiles/diff-action@v1
 ```
 
 ## API

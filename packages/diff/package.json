@@ -1,13 +1,22 @@
 {
   "name": "@lockfiles/diff",
   "version": "0.2.0",
-  "description": "Diff lockfiles of any package manager.",
+  "description": "Diff lockfiles of npm, pnpm, yarn and bun, even across package managers. See which packages were added, removed or updated. CLI and API.",
   "keywords": [
+    "bun",
     "bun.lock",
+    "ci",
+    "cli",
+    "dependency-diff",
     "diff",
     "lockfile",
+    "lockfile-diff",
+    "migration",
     "package-lock",
+    "pnpm",
     "pnpm-lock",
+    "pull-request",
+    "yarn",
     "yarn.lock"
   ],
   "homepage": "https://github.com/lockfiles/tools/tree/main/packages/diff#readme",
