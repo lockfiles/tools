@@ -1,6 +1,6 @@
 {
   "name": "@lockfiles/parse",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Lockfile parser for npm, pnpm, yarn and bun. One typed API for package-lock.json, pnpm-lock.yaml, yarn.lock and bun.lock, plus a CLI to see why a package is installed.",
   "keywords": [
     "bun",

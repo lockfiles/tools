@@ -1,5 +1,11 @@
 # @lockfiles/parse
 
+## 0.3.0
+
+### Minor Changes
+
+- [#16](https://github.com/lockfiles/tools/pull/16) [`01ab433`](https://github.com/lockfiles/tools/commit/01ab4333f060baf58a0649a6f7dd0dc95a6fd3d2) Thanks [@philSixZero](https://github.com/philSixZero)! - Add the `lofi-parse` CLI. It describes a lockfile of any package manager, explains why a package is installed with `why`, and lists the packages that exist in more than one version with `duplicates`. All commands can write JSON. The package description and keywords are improved as well.
+
 ## 0.2.0
 
 ### Minor Changes
