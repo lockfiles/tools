@@ -1,5 +1,13 @@
 # @lockfiles/diff
 
+## 0.2.1
+
+### Patch Changes
+
+- [#13](https://github.com/lockfiles/tools/pull/13) [`18908be`](https://github.com/lockfiles/tools/commit/18908beb048d870fe9a8086111ffdea66668214e) Thanks [@philSixZero](https://github.com/philSixZero)! - Describe the use case of moving to another package manager and the GitHub Action in the README, and improve the package description and keywords.
+- Updated dependencies [[`01ab433`](https://github.com/lockfiles/tools/commit/01ab4333f060baf58a0649a6f7dd0dc95a6fd3d2)]:
+  - @lockfiles/parse@0.3.0
+
 ## 0.2.0
 
 ### Minor Changes

@@ -1,6 +1,6 @@
 {
   "name": "@lockfiles/diff",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Diff lockfiles of npm, pnpm, yarn and bun, even across package managers. See which packages were added, removed or updated. CLI and API.",
   "keywords": [
     "bun",

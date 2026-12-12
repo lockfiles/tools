@@ -1,5 +1,16 @@
 # @lockfiles/enrich
 
+## 0.2.0
+
+### Minor Changes
+
+- [#14](https://github.com/lockfiles/tools/pull/14) [`5401583`](https://github.com/lockfiles/tools/commit/54015836455eb6605dc991f872ebd1ca9ea1a1b0) Thanks [@philSixZero](https://github.com/philSixZero)! - Add the `lofi-enrich licenses` CLI and the `reportLicenses` and `formatLicenseReport` functions. They report the licenses of any lockfile as text, JSON or Markdown, and fail on `--deny` and `--allow` policies with SPDX expression support. Add the `fields` and `scope` options to `enrich` to look up only the needed fields and packages.
+
+### Patch Changes
+
+- Updated dependencies [[`01ab433`](https://github.com/lockfiles/tools/commit/01ab4333f060baf58a0649a6f7dd0dc95a6fd3d2)]:
+  - @lockfiles/parse@0.3.0
+
 ## 0.1.2
 
 ### Patch Changes
