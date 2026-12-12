@@ -1,8 +1,17 @@
-# @lockfiles/diff
+<div align="center">
+  <h1>@lockfiles/diff</h1>
+  <p>
+    <a href="https://www.npmjs.com/package/@lockfiles/diff"><img alt="npm" src="https://img.shields.io/npm/v/@lockfiles/diff?style=flat-square" /></a>
+  </p>
+  <p>
+    <b>· Diff lockfile revisions independent from the underlying package manager ·</b>
+  </p>
+  <p>
+    <img style="border-radius: 16px;" src="docs/assets/lofi-diff.gif" alt="lofi-diff compares two lockfiles and highlights dependency changes" />
+  </p>
+</div>
 
-[![Npm package version](https://badgen.net/npm/v/@lockfiles/diff)](https://npmjs.com/package/@lockfiles/diff)
-
-Compare two lockfiles and see what was **added, removed or updated**. The lockfiles can come from different package managers (npm, pnpm, yarn and bun), because the packages are read with [`@lockfiles/parse`](../parse).
+Compare two lockfile revisions and see what was **added, removed or updated**. The lockfiles can even come from different package managers (see [supported package managers](../parse/README.md#supported-lock-files)).
 
 ## Quick Guide
 
@@ -12,7 +21,78 @@ Compare two lockfiles and see what was **added, removed or updated**. The lockfi
 npm i @lockfiles/diff
 ```
 
-### Usage
+## CLI
+
+Run without installing globally:
+
+```sh
+npx @lockfiles/diff old/package-lock.json package-lock.json
+npx @lockfiles/diff --from HEAD
+```
+
+### Compare files
+
+Pass the old file first and the new file second. Their package-manager formats are detected automatically.
+
+```sh
+lofi-diff old new                            # Assuming old and new are folders
+lofi-diff package-lock.json pnpm-lock.yaml
+```
+
+The default output is a summary followed by added (`+`), removed (`-`), updated (`~`) packages and integrity warnings (`!`). If nothing changed, it prints `No changes.`.
+
+### Compare with Git
+
+```sh
+lofi-diff --from HEAD
+lofi-diff --from main
+lofi-diff --from v1.0.0 --exit-code
+```
+
+### Options
+
+| Option                          | Description                                                                     |
+| ------------------------------- | ------------------------------------------------------------------------------- |
+| `--from <ref>`                  | Compare a Git revision with the working tree                                    |
+| `--format text\|json\|markdown` | Output format; defaults to `text`                                               |
+| `--exit-code`                   | Return exit code `1` when differences exist, including integrity changes        |
+| `--no-color`                    | Disable terminal colours; the `NO_COLOR` environment variable is also respected |
+| `-h, --help`                    | Show help and examples                                                          |
+| `-V, --version`                 | Print the package version                                                       |
+
+Save the report to a file:
+
+```sh
+lofi-diff --from main --format markdown > changes.md
+lofi-diff old.lock new.lock --format json > changes.json
+lofi-diff --from HEAD --exit-code
+```
+
+Results go to stdout and errors go to stderr, without stack traces for routine failures. Only text sent to a terminal is coloured; redirected output, JSON, and Markdown are always uncoloured. Use `--` before file paths starting with `-`.
+
+JSON uses the [`LockfileDiff`](#lockfilediff) fields: `added`, `removed`, `changed`, `integrityChanged`, and `isEmpty`. Package entries retain their parser metadata, with dependency sets serialized as sorted arrays of `name@version` strings. Optional fields are omitted when unavailable. For an unchanged comparison:
+
+```json
+{
+  "added": [],
+  "removed": [],
+  "changed": [],
+  "integrityChanged": [],
+  "isEmpty": true
+}
+```
+
+### Exit codes
+
+| Code | Meaning                                                          |
+| ---- | ---------------------------------------------------------------- |
+| `0`  | Successful comparison, or help/version output                    |
+| `1`  | Differences found **and** `--exit-code` was supplied             |
+| `2`  | Invalid arguments, unreadable or malformed files, or a Git error |
+
+Differences do not cause a nonzero exit code by default. With no arguments, the command prints brief usage and an example to stderr and exits with `2`.
+
+### API Usage
 
 ```ts
 import { diffLockfileFiles, formatDiff } from '@lockfiles/diff';
