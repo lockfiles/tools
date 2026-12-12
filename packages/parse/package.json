@@ -1,13 +1,21 @@
 {
   "name": "@lockfiles/parse",
   "version": "0.2.0",
-  "description": "A typescript lockfile parser. Parse lockfiles of any package manager (npm, pnpm, yarn, bun).",
+  "description": "Lockfile parser for npm, pnpm, yarn and bun. One typed API for package-lock.json, pnpm-lock.yaml, yarn.lock and bun.lock, plus a CLI to see why a package is installed.",
   "keywords": [
+    "bun",
     "bun.lock",
+    "cli",
+    "dependency-graph",
+    "duplicates",
     "lockfile",
+    "lockfile-parser",
     "package-lock",
     "parser",
+    "pnpm",
     "pnpm-lock",
+    "why",
+    "yarn",
     "yarn.lock"
   ],
   "homepage": "https://github.com/lockfiles/tools#readme",
@@ -19,6 +27,9 @@
     "type": "git",
     "url": "git+https://github.com/lockfiles/tools.git",
     "directory": "packages/parse"
+  },
+  "bin": {
+    "lofi-parse": "./dist/cli.js"
   },
   "files": [
     "dist"
