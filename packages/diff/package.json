@@ -41,6 +41,10 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./cli": {
+      "types": "./dist/command.d.ts",
+      "default": "./dist/command.js"
+    },
     "./package.json": "./package.json"
   },
   "publishConfig": {

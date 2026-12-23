@@ -16,6 +16,14 @@ const workspaces = join(fixtures, 'workspaces');
 const npmLockfile = (packages: Record<string, object>): string =>
   JSON.stringify({ lockfileVersion: 3, packages });
 
+const withDev = npmLockfile({
+  '': { dependencies: { app: '1' }, devDependencies: { tool: '1' } },
+  'node_modules/app': { version: '1.0.0', dependencies: { b: '1' } },
+  'node_modules/b': { version: '1.0.0' },
+  'node_modules/tool': { version: '1.0.0', dev: true, dependencies: { b: '2' } },
+  'node_modules/tool/node_modules/b': { version: '2.0.0', dev: true },
+});
+
 const fan = npmLockfile({
   '': { dependencies: { m1: '1', m2: '1', m3: '1' } },
   'node_modules/m1': { version: '1.0.0', dependencies: { leaf: '2', b: '1' } },
@@ -66,34 +74,167 @@ const noProjectNote =
   'lofi-parse: This lockfile does not list the dependencies of the project. Every chain starts at a package that no other package depends on.\n';
 
 describe('CLI', () => {
-  describe('summary', () => {
+  describe('stats', () => {
     it.each([
-      { name: 'npm', dir: npm, text: 'package-lock.json (npm, lockfile version 3)\n32 packages' },
-      { name: 'pnpm', dir: pnpm, text: 'pnpm-lock.yaml (pnpm, lockfile version 9.0)\n32 packages' },
-      {
-        name: 'yarn classic',
-        dir: yarnClassic,
-        text: 'yarn.lock (yarn, lockfile version 1)\n32 packages',
-      },
-      {
-        name: 'yarn berry',
-        dir: yarnBerry,
-        text: 'yarn.lock (yarn, lockfile version 10)\n52 packages',
-      },
-      { name: 'bun', dir: bun, text: 'bun.lock (bun, lockfile version 2)\n32 packages' },
-    ])('describes the $name lockfile of the current folder', ({ dir, text }) => {
+      { name: 'npm', dir: npm, header: 'package-lock.json (npm, lockfile version 3)' },
+      { name: 'pnpm', dir: pnpm, header: 'pnpm-lock.yaml (pnpm, lockfile version 9.0)' },
+      { name: 'yarn classic', dir: yarnClassic, header: 'yarn.lock (yarn, lockfile version 1)' },
+      { name: 'yarn berry', dir: yarnBerry, header: 'yarn.lock (yarn, lockfile version 10)' },
+      { name: 'bun', dir: bun, header: 'bun.lock (bun, lockfile version 2)' },
+    ])('describes the $name lockfile of the current folder', ({ dir, header }) => {
       const result = run([], dir);
 
       expect(result.status).toBe(0);
-      expect(result.stdout).toBe(`${text}, 0 with more than one version\n`);
+      expect(result.stdout.startsWith(`${header}\n\nPackages `)).toBe(true);
+      expect(result.stdout).toMatch(/^Duplicates +0$/m);
       expect(result.stderr).toBe('');
+      expect(run(['stats'], dir).stdout).toBe(result.stdout);
     });
 
-    it('counts the packages that have more than one version', () => {
-      const result = run([], join(workspaces, 'yarn-berry'));
+    it('counts production, development, direct and transitive packages', async () => {
+      await writeFile(join(root, 'package-lock.json'), withDev);
 
-      expect(result.stdout).toBe(
-        'yarn.lock (yarn, lockfile version 10)\n27 packages, 1 with more than one version\n',
+      expect(run(['stats']).stdout).toBe(
+        [
+          'package-lock.json (npm, lockfile version 3)',
+          '',
+          'Packages     4',
+          'Production   2',
+          'Development  2',
+          'Direct       2',
+          'Transitive   2',
+          'Duplicates   1',
+          '',
+        ].join('\n'),
+      );
+    });
+
+    it('counts only what a production install needs with --prod', async () => {
+      await writeFile(join(root, 'package-lock.json'), withDev);
+
+      expect(run(['stats', '--prod']).stdout).toBe(
+        [
+          'package-lock.json (npm, lockfile version 3), production only',
+          '',
+          'Packages    2',
+          'Direct      1',
+          'Transitive  1',
+          'Duplicates  0',
+          '',
+        ].join('\n'),
+      );
+    });
+
+    it('leaves out the stats that the lockfile does not record', () => {
+      expect(run(['stats', '--full'], yarnClassic).stdout).toBe(
+        [
+          'yarn.lock (yarn, lockfile version 1)',
+          '',
+          'Packages        32',
+          'Duplicates       0',
+          'Extra versions   0',
+          '',
+          'Sources',
+          '  registry  32',
+          '',
+        ].join('\n'),
+      );
+    });
+
+    it('shows all stats with --full', () => {
+      expect(run(['stats', '--full'], npm).stdout).toBe(
+        [
+          'package-lock.json (npm, lockfile version 3)',
+          '',
+          'Packages         32',
+          'Production        6',
+          'Development      26',
+          'Optional         25',
+          'Direct            5',
+          'Transitive       27',
+          'Unreachable       0',
+          'Duplicates        0',
+          'Extra versions    0',
+          'Install scripts   2',
+          '',
+          'Sources',
+          '  registry  32',
+          '',
+          'Direct dependencies that pull in the most packages',
+          '  esbuild@0.24.0    24',
+          '  react-dom@18.3.1   4',
+          '  react@18.3.1       2',
+          '',
+        ].join('\n'),
+      );
+    });
+
+    it('counts workspaces apart from the packages', () => {
+      const result = run(['stats'], join(workspaces, 'npm'));
+
+      expect(result.stdout).toMatch(/^Packages +6$/m);
+      expect(result.stdout).toMatch(/^Workspaces +2$/m);
+    });
+
+    it('counts duplicates and extra versions', () => {
+      const result = run(['stats', '--full'], join(workspaces, 'yarn-berry'));
+
+      expect(result.stdout).toMatch(/^Duplicates +1$/m);
+      expect(result.stdout).toMatch(/^Extra versions +1$/m);
+    });
+
+    it('writes the stats as JSON', async () => {
+      await writeFile(join(root, 'package-lock.json'), withDev);
+
+      expect(JSON.parse(run(['stats', '--format', 'json']).stdout)).toEqual({
+        file: 'package-lock.json',
+        kind: 'npm',
+        lockfileVersion: '3',
+        packages: 4,
+        production: 2,
+        development: 2,
+        direct: 2,
+        transitive: 2,
+        workspaces: 0,
+        duplicates: 1,
+      });
+      expect(JSON.parse(run(['stats', '--full', '--prod', '--format', 'json']).stdout)).toEqual({
+        file: 'package-lock.json',
+        kind: 'npm',
+        lockfileVersion: '3',
+        packages: 2,
+        production: 2,
+        development: 0,
+        direct: 1,
+        transitive: 1,
+        workspaces: 0,
+        duplicates: 0,
+        optional: 0,
+        unreachable: 0,
+        extraVersions: 0,
+        deprecated: 0,
+        installScripts: 0,
+        sources: {},
+        largest: [{ name: 'app', version: '1.0.0', packages: 1 }],
+      });
+    });
+
+    it('writes null for the stats that the lockfile does not record', () => {
+      const stats = JSON.parse(run(['stats', '--format', 'json'], yarnClassic).stdout);
+
+      expect(stats).toMatchObject({
+        lockfileVersion: '1',
+        production: null,
+        development: null,
+        direct: null,
+        transitive: null,
+      });
+    });
+
+    it('needs to know the dev dependencies for --prod', () => {
+      expectError(
+        run(['stats', '--prod'], yarnBerry),
+        '--prod needs to know which packages are dev dependencies, but yarn.lock does not record that.',
       );
     });
 
@@ -113,7 +254,8 @@ describe('CLI', () => {
         '{"workspaces":{"":{"dependencies":{"a":"^1.0.0"}}},"packages":{"a":["a@1.0.0","",{},"sha512-x"]}}',
       );
 
-      expect(run([]).stdout).toBe('bun.lock (bun)\n1 package, 0 with more than one version\n');
+      expect(run([]).stdout).toMatch(/^bun\.lock \(bun\)\n\nPackages +1\n/);
+      expect(JSON.parse(run(['stats', '--format', 'json']).stdout).lockfileVersion).toBeNull();
     });
 
     it('writes the whole lockfile as JSON', () => {
@@ -171,6 +313,19 @@ describe('CLI', () => {
         { name: 'leaf', versions: ['2.0.0', '10.0.0'] },
       ]);
       expect(run(['duplicates', '--format=json'], npm).stdout).toBe('[]\n');
+    });
+
+    it('lists only what a production install needs with --prod', async () => {
+      await writeFile(join(root, 'package-lock.json'), withDev);
+
+      expect(run(['duplicates']).stdout).toBe(
+        '1 package has more than one version\n\nb  1.0.0, 2.0.0\n',
+      );
+      expect(run(['duplicates', '--prod']).stdout).toBe('No duplicates.\n');
+      expectError(
+        run(['duplicates', '--prod'], yarnClassic),
+        '--prod needs to know which packages are dev dependencies',
+      );
     });
   });
 
@@ -401,17 +556,14 @@ describe('CLI', () => {
       const result = run(['deps.lock']);
 
       expect(result.status).toBe(0);
-      expect(result.stdout).toBe(
-        'deps.lock (npm, lockfile version 3)\n32 packages, 0 with more than one version\n',
-      );
+      expect(result.stdout).toMatch(/^deps\.lock \(npm, lockfile version 3\)\n\nPackages +32\n/);
     });
 
     it('reads a lockfile that starts with a byte order mark', async () => {
       await writeFile(join(root, 'package-lock.json'), `\uFEFF${fan}`);
 
-      expect(run([]).stdout).toBe(
-        'package-lock.json (npm, lockfile version 3)\n7 packages, 2 with more than one version\n',
-      );
+      expect(run([]).stdout).toMatch(/^Packages +7$/m);
+      expect(run([]).stdout).toMatch(/^Duplicates +2$/m);
     });
 
     it('searches parent folders up to the repository root', async () => {
@@ -458,8 +610,10 @@ describe('CLI', () => {
       const result = run([flag]);
 
       expect(result.status).toBe(0);
+      expect(result.stdout).toContain('lofi-parse stats [path] [options]');
       expect(result.stdout).toContain('lofi-parse why <package> [path] [options]');
       expect(result.stdout).toContain('lofi-parse why @types/node@22.10.2 pnpm-lock.yaml');
+      expect(result.stdout).toContain('--prod');
       expect(result.stderr).toBe('');
     });
 
@@ -489,6 +643,11 @@ describe('CLI', () => {
       { args: ['--unknown'], message: 'Unknown option' },
       { args: ['--limit=3'], message: '--limit only works with why' },
       { args: ['duplicates', '--limit=3'], message: '--limit only works with why' },
+      { args: ['stats', 'a', 'b'], message: 'Expected one lockfile or folder' },
+      { args: ['--full'], message: '--full only works with stats' },
+      { args: ['duplicates', '--full'], message: '--full only works with stats' },
+      { args: ['--prod'], message: '--prod only works with stats and duplicates' },
+      { args: ['why', 'react', '--prod'], message: '--prod only works with stats and duplicates' },
       { args: ['why', 'react', '--limit'], message: 'argument missing' },
       { args: ['why', 'react', '--limit=0'], message: 'Invalid limit "0"' },
       { args: ['why', 'react', '--limit=-1'], message: 'Invalid limit "-1"' },

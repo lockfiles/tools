@@ -43,27 +43,68 @@ npx @lockfiles/parse duplicates
 
 ## CLI
 
+For all lockfile commands in one executable, use [`@lockfiles/kit`](../kit/README.md): `lofi stats`, `lofi why` and `lofi duplicates` use the same implementations as this CLI.
+
 Run without installing globally:
 
 ```sh
-npx @lockfiles/parse
+npx @lockfiles/parse stats
 npx @lockfiles/parse why react
 npx @lockfiles/parse duplicates
 ```
 
 The path is a lockfile or a folder, and defaults to the current folder. Folders are searched upwards for a lockfile, up to the repository root. If a folder has more than one lockfile, the command fails and asks for the path of one of them.
 
-### Show a lockfile
+### Show stats
 
 ```sh
-lofi-parse
-lofi-parse pnpm-lock.yaml
+lofi-parse stats
+lofi-parse stats pnpm-lock.yaml --full
 ```
 
 ```text
 package-lock.json (npm, lockfile version 3)
-32 packages, 0 with more than one version
+
+Packages     32
+Production    6
+Development  26
+Direct        5
+Transitive   27
+Duplicates    0
 ```
+
+Packages are counted without your workspaces. Direct packages are dependencies of your project or its workspaces, all others are transitive. Duplicates are packages with more than one version. Running `lofi-parse` without a command shows the same stats.
+
+`--full` shows everything else that is interesting:
+
+```text
+package-lock.json (npm, lockfile version 3)
+
+Packages         32
+Production        6
+Development      26
+Optional         25
+Direct            5
+Transitive       27
+Unreachable       0
+Duplicates        0
+Extra versions    0
+Install scripts   2
+
+Sources
+  registry  32
+
+Direct dependencies that pull in the most packages
+  esbuild@0.24.0    24
+  react-dom@18.3.1   4
+  react@18.3.1       2
+```
+
+Unreachable packages are in the lockfile, but no dependency of your project leads to them. Extra versions count every version of a package beyond the first. Deprecated packages and install scripts are shown when there are any.
+
+Stats that the lockfile does not record are left out. Yarn does not record dev dependencies, so production and development are missing there, and yarn classic does not record the direct dependencies either. [`lofi stats`](../kit/README.md) reads them from your `package.json` files.
+
+`--prod` leaves out dev dependencies, in `stats` and in `duplicates`. It fails for yarn lockfiles, use `lofi` there.
 
 ### Why is a package installed?
 
@@ -96,6 +137,7 @@ Yarn classic lockfiles do not say which packages your project depends on. The ch
 
 ```sh
 lofi-parse duplicates
+lofi-parse duplicates --prod
 ```
 
 ```text
@@ -108,6 +150,8 @@ js-tokens  3.0.2, 4.0.0
 
 | Option                | Description                                                          |
 | --------------------- | -------------------------------------------------------------------- |
+| `--full`              | Show a full list of stats, only for `stats`                          |
+| `--prod`              | Leave out dev dependencies; only for `stats` and `duplicates`        |
 | `--limit <n>`         | Show at most `n` chains for each version; only for `why`, default 10 |
 | `--format text\|json` | Output format; defaults to `text`                                    |
 | `-h, --help`          | Show help and examples                                               |
@@ -117,14 +161,16 @@ Results go to stdout and errors go to stderr, without stack traces for routine f
 
 With `--format json`, every command prints data for scripts:
 
-| Command      | JSON                                                                                                                                                |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| (none)       | The whole lockfile in one format for all package managers, like [`lockfile.toJSON()`](#lockfile): `kind`, `lockfileVersion`, `entries`, `importers` |
-| `why`        | A list of `{ name, version, chains, truncated }`. The chains are lists of `name@version`. It is `[]` if the package is not found                    |
-| `duplicates` | A list of `{ name, versions }`                                                                                                                      |
+| Command      | JSON                                                                                                                                                                                                                                                                                                                                                 |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| (none)       | The whole lockfile in one format for all package managers, like [`lockfile.toJSON()`](#lockfile): `kind`, `lockfileVersion`, `entries`, `importers`                                                                                                                                                                                                  |
+| `stats`      | The stats: `file`, `kind`, `lockfileVersion`, `packages`, `production`, `development`, `direct`, `transitive`, `workspaces`, `duplicates`. Stats the lockfile does not record are `null`. `--full` adds `optional`, `unreachable`, `extraVersions`, `deprecated`, `installScripts`, `sources` and `largest`, a list of `{ name, version, packages }` |
+| `why`        | A list of `{ name, version, chains, truncated }`. The chains are lists of `name@version`. It is `[]` if the package is not found                                                                                                                                                                                                                     |
+| `duplicates` | A list of `{ name, versions }`                                                                                                                                                                                                                                                                                                                       |
 
 ```sh
 lofi-parse --format json | jq '.entries | length'
+lofi-parse stats --prod --format json | jq .packages
 lofi-parse why react --format json | jq '.[].chains | length'
 ```
 
@@ -137,6 +183,12 @@ lofi-parse why react --format json | jq '.[].chains | length'
 | `2`  | Invalid arguments, or a lockfile that is missing, unreadable or malformed |
 
 ## API
+
+### Command runner
+
+`import { runCli } from '@lockfiles/parse/cli'` runs the CLI with an explicit argument array and returns `Promise<number>` with its exit code. It writes to stdout/stderr and throws on execution errors, but importing it does not run a command or register process handlers.
+
+Its optional second argument accepts `name` (default `lofi-parse`), `version` (override `--version`), `command` (`parse`, `stats`, `why` or `duplicates`) and `prepare`. With `command`, the arguments are that command's operands and flags; without it, they are the standalone CLI's arguments. `prepare(lockfile, file)` is awaited after the lockfile is read and before the command runs, so it can fill in data like the dev dependencies of a yarn lockfile.
 
 ### Functions
 
