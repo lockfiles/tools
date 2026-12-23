@@ -1,0 +1,52 @@
+{
+  "name": "@lockfiles/kit",
+  "version": "0.1.0",
+  "description": "The lockfile toolkit. Compare dependencies, report licenses, explain why a package is installed and find duplicates across npm, pnpm, yarn and bun.",
+  "keywords": [
+    "bun",
+    "cli",
+    "dependency-graph",
+    "duplicates",
+    "license-report",
+    "lockfile",
+    "lockfile-diff",
+    "lofi",
+    "npm",
+    "pnpm",
+    "yarn"
+  ],
+  "homepage": "https://github.com/lockfiles/tools#readme",
+  "bugs": {
+    "url": "https://github.com/lockfiles/tools/issues"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lockfiles/tools.git",
+    "directory": "packages/kit"
+  },
+  "bin": {
+    "lofi": "./dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "prepublishOnly": "pnpm run build"
+  },
+  "dependencies": {
+    "@lockfiles/diff": "workspace:^",
+    "@lockfiles/enrich": "workspace:^",
+    "@lockfiles/parse": "workspace:^"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

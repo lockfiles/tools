@@ -39,6 +39,8 @@ npm i @lockfiles/diff
 
 ## CLI
 
+For all lockfile commands in one executable, use [`@lockfiles/kit`](../kit/README.md). `lofi diff` uses the same implementation and options as this CLI.
+
 Run without installing globally:
 
 ```sh
@@ -144,6 +146,12 @@ jobs:
 ```
 
 ## API
+
+### Command runner
+
+`import { runCli } from '@lockfiles/diff/cli'` runs the CLI with an explicit argument array and returns `Promise<number>` with its exit code. It writes to stdout/stderr and throws on execution errors, but importing it does not run a command or register process handlers.
+
+Its optional second argument accepts `name` (default `lofi-diff`) and `version` (override `--version`).
 
 ### `diffLockfileFiles(before, after, options?): Promise<LockfileDiff>`
 

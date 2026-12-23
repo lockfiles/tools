@@ -39,6 +39,8 @@ console.log(lockfile.getAll({ dev: false, optional: false }));
 
 ## CLI
 
+For all lockfile commands in one executable, use [`@lockfiles/kit`](../kit/README.md). `lofi licenses` uses the same implementation and options as this CLI.
+
 ```sh
 lofi-enrich licenses [path] [options]
 ```
@@ -158,6 +160,12 @@ All steps only fill what the package manager doesn't store, so they do not touch
 | bun             | `resolved`, `license`, `engines`, `hasInstallScript`, `deprecated`                                    |
 
 ## API
+
+### Command runner
+
+`import { runCli } from '@lockfiles/enrich/cli'` runs the CLI with an explicit argument array (including `licenses`) and returns `Promise<number>` with its exit code. It writes to stdout/stderr and throws on execution errors, but importing it does not run a command or register process handlers.
+
+Its optional second argument accepts `name` (default `lofi-enrich`) and `version` (override `--version`).
 
 ### `enrich(lockfile, options?): Promise<EnrichReport>`
 
