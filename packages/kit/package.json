@@ -1,6 +1,6 @@
 {
   "name": "@lockfiles/kit",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "The lockfile toolkit. Compare dependencies, report licenses, explain why a package is installed and find duplicates across npm, pnpm, yarn and bun.",
   "keywords": [
     "bun",
